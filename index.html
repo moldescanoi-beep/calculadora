@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Aesthetic</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            /* Palette: Greens & Beiges */
+            --bg-color: #F2F0E9;
+            --calc-body: #FFFFFF;
+            --screen-bg: #F0F4EF;
+            --text-main: #4A5D4E;
+            --text-light: #8DA399;
+            
+            --btn-bg: #F7F9F7;
+            --btn-shadow: #E0E5E2;
+            --btn-text: #5C7A6B;
+            
+            --accent-light: #D8E2DC;
+            --accent-medium: #A3B18A;
+            --accent-dark: #588157;
+            --accent-deep: #3A5A40;
+            
+            --led-off: #E8E8E8;
+            --led-on: #81B29A;
+            --led-glow: rgba(129, 178, 154, 0.6);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 50% 0%, #ffffff 0%, var(--bg-color) 80%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .calculator-wrapper {
+            position: relative;
+            background: var(--calc-body);
+            border-radius: 30px;
+            padding: 25px;
+            width: 360px;
+            box-shadow: 
+                20px 20px 60px #d1d3ce, 
+                -20px -20px 60px #ffffff;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 0 5px;
+        }
+
+        .brand {
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--accent-deep);
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            opacity: 0.8;
+        }
+
+        .power-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .power-control:active {
+            transform: scale(0.95);
+        }
+
+        .led-container {
+            position: relative;
+            width: 14px;
+            height: 14px;
+        }
+
+        .led {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background-color: var(--led-off);
+            transition: all 0.4s ease;
+            box-shadow: inset 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .led.active {
+            background-color: var(--accent-dark);
+            box-shadow: 0 0 8px var(--led-glow), 0 0 15px var(--led-on);
+            border: 1px solid #fff;
+        }
+
+        .power-text {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .power-control.active .power-text {
+            color: var(--accent-deep);
+        }
+
+        /* Screen */
+        .screen-container {
+            background: var(--screen-bg);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: right;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.03), inset -2px -2px 5px rgba(255,255,255,0.8);
+            position: relative;
+            overflow: hidden;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        .history {
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-bottom: 5px;
+            min-height: 1.2rem;
+            font-weight: 600;
+        }
+
+        .display {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 2.2rem;
+            color: var(--accent-deep);
+            word-break: break-all;
+            line-height: 1.2;
+            text-shadow: 1px 1px 0px rgba(255,255,255,0.5);
+        }
+
+        .off-state {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(240, 244, 239, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-light);
+            font-family: 'Nunito', sans-serif;
+            font-weight: 700;
+            letter-spacing: 2px;
+            z-index: 10;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .off-state.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Keypad */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            border: none;
+            outline: none;
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            font-family: 'Nunito', sans-serif;
+            font-weight: 700;
+            font-size: 1.1rem;
+            padding: 15px 0;
+            border-radius: 16px;
+            cursor: pointer;
+            box-shadow: 
+                4px 4px 8px var(--btn-shadow), 
+                -4px -4px 8px #ffffff;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button:active:not(:disabled) {
+            box-shadow: 
+                inset 3px 3px 6px var(--btn-shadow), 
+                inset -3px -3px 6px #ffffff;
+            transform: scale(0.98);
+            color: var(--accent-dark);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: default;
+            box-shadow: none;
+            background: #eee;
+            color: #ccc;
+        }
+
+        /* Button Variants */
+        .btn-sci {
+            font-size: 0.9rem;
+            color: var(--accent-medium);
+            background: #FAFBFA;
+        }
+
+        .btn-op {
+            color: var(--accent-dark);
+            font-size: 1.3rem;
+        }
+
+        .btn-clear {
+            color: #D48C8C; /* Soft red for clear */
+        }
+
+        .btn-equal {
+            grid-column: span 2;
+            background: var(--accent-medium);
+            color: white;
+            box-shadow: 
+                4px 4px 8px rgba(163, 177, 138, 0.4), 
+                -4px -4px 8px rgba(255, 255, 255, 0.5);
+        }
+
+        .btn-equal:active:not(:disabled) {
+            background: var(--accent-dark);
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);
+        }
+
+        /* Decorative elements */
+        .deco-line {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 4px;
+            background: #E8E8E8;
+            border-radius: 2px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="calculator-wrapper">
+        <div class="deco-line"></div>
+        
+        <div class="header">
+            <div class="brand">CALC.</div>
+            <div class="power-control" id="powerBtn" onclick="togglePower()">
+                <div class="led-container">
+                    <div class="led" id="led"></div>
+                </div>
+                <span class="power-text">Power</span>
+            </div>
+        </div>
+
+        <div class="screen-container">
+            <div class="off-state" id="offOverlay">OFFLINE</div>
+            <div class="history" id="history"></div>
+            <div class="display" id="display">0</div>
+        </div>
+
+        <div class="keypad">
+            <!-- Row 1 -->
+            <button class="btn-sci" onclick="inputFunc('sin')">sin</button>
+            <button class="btn-sci" onclick="inputFunc('cos')">cos</button>
+            <button class="btn-sci" onclick="inputFunc('tan')">tan</button>
+            <button class="btn-clear" onclick="clearAll()">AC</button>
+
+            <!-- Row 2 -->
+            <button class="btn-sci" onclick="inputFunc('log')">log</button>
+            <button class="btn-sci" onclick="inputFunc('ln')">ln</button>
+            <button class="btn-sci" onclick="inputChar('(')">(</button>
+            <button class="btn-sci" onclick="inputChar(')')">)</button>
+
+            <!-- Row 3 -->
+            <button class="btn-sci" onclick="inputChar('^')">^</button>
+            <button class="btn-sci" onclick="inputChar('√')">√</button>
+            <button class="btn-sci" onclick="inputChar('π')">π</button>
+            <button class="btn-clear" onclick="deleteChar()">DEL</button>
+
+            <!-- Row 4 -->
+            <button onclick="inputChar('7')">7</button>
+            <button onclick="inputChar('8')">8</button>
+            <button onclick="inputChar('9')">9</button>
+            <button class="btn-op" onclick="inputChar('/')">÷</button>
+
+            <!-- Row 5 -->
+            <button onclick="inputChar('4')">4</button>
+            <button onclick="inputChar('5')">5</button>
+            <button onclick="inputChar('6')">6</button>
+            <button class="btn-op" onclick="inputChar('*')">×</button>
+
+            <!-- Row 6 -->
+            <button onclick="inputChar('1')">1</button>
+            <button onclick="inputChar('2')">2</button>
+            <button onclick="inputChar('3')">3</button>
+            <button class="btn-op" onclick="inputChar('-')">−</button>
+
+            <!-- Row 7 -->
+            <button onclick="inputChar('0')">0</button>
+            <button onclick="inputChar('.')">.</button>
+            <button class="btn-equal" onclick="calculate()">=</button>
+            <button class="btn-op" onclick="inputChar('+')">+</button>
+        </div>
+    </div>
+
+    <script>
+        let isOn = false;
+        let currentExp = '';
+        let lastResult = '';
+        let isNewCalculation = false;
+
+        const displayEl = document.getElementById('display');
+        const historyEl = document.getElementById('history');
+        const offOverlay = document.getElementById('offOverlay');
+        const ledEl = document.getElementById('led');
+        const powerBtn = document.getElementById('powerBtn');
+        const allButtons = document.querySelectorAll('button');
+
+        function togglePower() {
+            isOn = !isOn;
+            if (isOn) {
+                ledEl.classList.add('active');
+                powerBtn.classList.add('active');
+                offOverlay.classList.remove('visible');
+                enableButtons();
+                if (currentExp === '') currentExp = '0';
+                updateScreen();
+            } else {
+                ledEl.classList.remove('active');
+                powerBtn.classList.remove('active');
+                offOverlay.classList.add('visible');
+                disableButtons();
+                currentExp = '';
+                lastResult = '';
+                displayEl.innerText = '';
+                historyEl.innerText = '';
+            }
+        }
+
+        function enableButtons() {
+            allButtons.forEach(btn => btn.disabled = false);
+        }
+
+        function disableButtons() {
+            allButtons.forEach(btn => btn.disabled = true);
+        }
+
+        function updateScreen() {
+            if (!isOn) return;
+            // Format display to look nice
+            let show = currentExp;
+            // Replace JS operators with visual ones for display only
+            show = show.replace(/\*/g, '×').replace(/\//g, '÷');
+            displayEl.innerText = show || '0';
+        }
+
+        function inputChar(char) {
+            if (!isOn) return;
+            
+            if (isNewCalculation && !isNaN(char)) {
+                currentExp = '';
+                isNewCalculation = false;
+            } else if (isNewCalculation && isNaN(char)) {
+                isNewCalculation = false;
+            }
+
+            if (currentExp === '0' && char !== '.') {
+                currentExp = char;
+            } else {
+                // Prevent multiple decimals in one number segment (simple check)
+                if (char === '.' && currentExp.slice(-1) === '.') return;
+                currentExp += char;
+            }
+            updateScreen();
+        }
+
+        function inputFunc(func) {
+            if (!isOn) return;
+            if (isNewCalculation) {
+                currentExp = '';
+                isNewCalculation = false;
+            }
+            if (currentExp === '0') currentExp = '';
+            
+            if (func === '√') {
+                currentExp += 'sqrt(';
+            } else {
+                currentExp += func + '(';
+            }
+            updateScreen();
+        }
+
+        function clearAll() {
+            if (!isOn) return;
+            currentExp = '';
+            lastResult = '';
+            historyEl.innerText = '';
+            isNewCalculation = false;
+            updateScreen();
+        }
+
+        function deleteChar() {
+            if (!isOn) return;
+            if (isNewCalculation) {
+                clearAll();
+                return;
+            }
+            currentExp = currentExp.toString().slice(0, -1);
+            if (currentExp === '') currentExp = '0';
+            updateScreen();
+        }
+
+        function calculate() {
+            if (!isOn) return;
+            if (currentExp === '') return;
+
+            let raw = currentExp;
+            
+            // Pre-processing for evaluation
+            // Replace visual symbols
+            raw = raw.replace(/×/g, '*').replace(/÷/g, '/');
+            // Replace Math functions
+            raw = raw.replace(/sin/g, 'Math.sin');
+            raw = raw.replace(/cos/g, 'Math.cos');
+            raw = raw.replace(/tan/g, 'Math.tan');
+            raw = raw.replace(/log/g, 'Math.log10');
+            raw = raw.replace(/ln/g, 'Math.log');
+            raw = raw.replace(/π/g, 'Math.PI');
+            raw = raw.replace(/sqrt/g, 'Math.sqrt');
+            raw = raw.replace(/\^/g, '**');
+
+            try {
+                // Safety: Only allow math chars
+                if (/[^0-9+\-*/().\sMathPIEsqrtincoslog,**]/.test(raw.replace(/Math\.(PI|E|sqrt|sin|cos|tan|log|log10)/g, ''))) {
+                    throw new Error("Invalid");
+                }
+
+                const result = eval(raw);
+                
+                if (!isFinite(result) || isNaN(result)) {
+                    currentExp = 'Error';
+                } else {
+                    // Round to avoid floating point ugliness
+                    const cleanResult = parseFloat(result.toFixed(8));
+                    historyEl.innerText = currentExp + ' =';
+                    currentExp = cleanResult.toString();
+                    isNewCalculation = true;
+                }
+            } catch (e) {
+                currentExp = 'Error';
+                isNewCalculation = true;
+            }
+            updateScreen();
+        }
+
+        // Initialize
+        disableButtons();
+    </script>
+</body>
+</html>
+
